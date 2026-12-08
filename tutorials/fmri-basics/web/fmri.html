@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Activity over time: fMRI · fMRI basics</title>
+<meta name="description" content="How functional MRI follows blood oxygen over time, and what a four-dimensional brain image means in a psychology experiment.">
+<link rel="stylesheet" href="style.css">
+<style>
+  #bold, #timeline { width: 100%; height: auto; }
+  #timeline { cursor: ew-resize; touch-action: none; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 0.85rem; color: var(--ink-2); }
+  #p-views .views { max-width: 760px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brandline">
+      <h1>Activity over time: fMRI</h1>
+      <span class="badge">Real anatomy · simulated activity</span>
+    </div>
+    <p class="lede">A structural scan is one detailed 3D picture of tissue. Functional MRI (fMRI) uses the same machine and differs in two ways, and it needs both. It measures something else: a signal that rises where the brain is busy. And it measures it again and again: a quick, rough 3D picture every second or two, for minutes on end. The result is a record of brain activity over time: a 4D image. This page builds one and shows how an experiment gives it meaning.</p>
+    <nav class="series" aria-label="Pages in this series">
+      <a href="index.html">1 · From tissue to a picture</a>
+      <a href="volume.html">2 · From slices to a volume</a>
+      <span class="current" aria-current="page">3 · Activity over time: fMRI</span>
+    </nav>
+  </header>
+
+  <div class="notice" id="nodata" hidden>The brain images did not load. If you opened this page straight from a folder, serve it instead: <code>python3 -m http.server</code>.</div>
+
+  <div class="bench">
+    <div class="side">
+      <section class="panel" id="p-try" aria-labelledby="h-try">
+        <h2 id="h-try">Step by step</h2>
+        <div class="steps" id="steps"></div>
+        <div class="step-text" id="step-text" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <div class="main">
+      <section class="panel" id="p-bold" aria-labelledby="h-bold">
+        <h2 id="h-bold">The signal fMRI follows</h2>
+        <div class="scrollx"><canvas id="bold" width="1600" height="430" role="img" aria-label="A graph. Nerve cells in a region are active for 16 seconds. The fMRI signal there starts to rise about 2 seconds later, levels off about 3 percent higher, and takes about 15 seconds to fall back after the activity ends."></canvas></div>
+      </section>
+
+      <section class="panel" id="p-views" aria-labelledby="h-views">
+        <h2 id="h-views">The images</h2>
+        <div class="row" style="margin-bottom:10px">
+          <div class="seg" id="show" role="group" aria-label="Which image to show">
+            <button type="button" data-v="func">Functional image</button>
+            <button type="button" data-v="anat">Structural image</button>
+            <button type="button" data-v="map">Structural + result map</button>
+          </div>
+          <span class="hint" style="margin:0" id="show-note"></span>
+        </div>
+        <div id="views"></div>
+        <div class="readout">
+          <span><span class="k">Address</span><b class="mono" id="r-addr"></b></span>
+          <span><span class="k">Number stored there</span><b class="mono" id="r-val"></b></span>
+          <span><span class="k">Size of the whole image</span><b class="mono" id="r-size"></b></span>
+        </div>
+      </section>
+
+      <section class="panel" id="p-time" aria-labelledby="h-time">
+        <h2 id="h-time">One voxel across the whole run</h2>
+        <div class="row" style="margin-bottom:8px">
+          <button type="button" class="btn primary" id="play">▶ Play</button>
+          <span class="mono" id="clock"></span>
+          <span style="flex:1"></span>
+          <span class="hint" style="margin:0">Jump to a voxel in:</span>
+          <button type="button" class="btn" data-jump="see">Visual cortex</button>
+          <button type="button" class="btn" data-jump="tap">Left motor cortex</button>
+          <button type="button" class="btn" data-jump="other">Frontal cortex</button>
+        </div>
+        <div class="scrollx"><canvas id="timeline" width="1600" height="520" role="img" aria-label="The chosen voxel's number in each of the 136 volumes, in order"></canvas></div>
+        <div class="legend" id="legend"></div>
+      </section>
+
+      <section class="panel" id="p-map" aria-labelledby="h-map">
+        <h2 id="h-map">Turn the 4D image into a map</h2>
+        <div class="row">
+          <div class="seg" id="cond" role="group" aria-label="Which comparison">
+            <button type="button" data-v="see">Pictures minus rest</button>
+            <button type="button" data-v="tap">Tapping minus rest</button>
+          </div>
+          <span class="hint" style="margin:0" id="map-note"></span>
+        </div>
+        <div class="ctl"><label for="thr">Colour voxels that rise by at least</label><input type="range" id="thr" min="0.2" max="3" step="0.1" value="1"><output id="thr-o" for="thr"></output></div>
+        <p class="hint">For every voxel: the average of its numbers during the task, minus the average during rest, as a percentage. The labels are shifted 4 seconds later to allow for the slow blood response.</p>
+      </section>
+
+      <section class="panel" id="p-cmp" aria-labelledby="h-cmp">
+        <h2 id="h-cmp">Side by side</h2>
+        <table class="cmp">
+          <thead><tr><th></th><th>Structural MRI</th><th>Functional MRI (fMRI)</th></tr></thead>
+          <tbody>
+            <tr><th>What it shows</th><td>Structure: what the brain is made of, and its shape</td><td>Function: which parts are active, and when</td></tr>
+            <tr><th>Question</th><td>What does this brain look like?</td><td>What is this brain doing, and where?</td></tr>
+            <tr><th>What sets the number in a voxel</th><td>The kind of tissue: grey matter, white matter or fluid</td><td>The tissue, plus a small change that follows the oxygen in the blood</td></tr>
+            <tr><th>How many images</th><td>One, taking several minutes</td><td>Hundreds, one every 1 to 2 seconds</td></tr>
+            <tr><th>Voxel size</th><td>About 1 mm</td><td>About 2 to 4 mm</td></tr>
+            <tr><th>Shape of the data</th><td>3D: left–right, back–front, bottom–top</td><td>4D: the same three, plus time, so each voxel has a history</td></tr>
+            <tr><th>What you look at</th><td>The picture itself</td><td>How each voxel's number changes, set against what the person was doing</td></tr>
+            <tr><th>In a study</th><td>A background to draw results on; measures of size and shape</td><td>The measurement that answers the psychological question</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+
+  <footer class="credits">
+    <p><b>What is real and what is simulated.</b> The anatomy is real: the ICBM 152 Nonlinear Asymmetrical template, version 2009c, an average of 152 healthy adults. Copyright © 1993–2004 Louis Collins, McConnell Brain Imaging Centre, Montreal Neurological Institute, McGill University (<a href="ICBM152-license.txt">licence</a>). Fonov et al. (2011), <a href="https://doi.org/10.1016/j.neuroimage.2010.07.033">NeuroImage 54:313–327</a>; obtained from <a href="https://www.templateflow.org/">TemplateFlow</a>.</p>
+    <p>The fMRI run is simulated in your browser. Each functional image is the template's T2-weighted scan averaged into 4 mm voxels, which resembles a real functional image. Activity is planted in the visual cortex during the picture blocks and in the left motor cortex during the tapping blocks, passed through a standard model of the blood response, and random noise of realistic size is added. No person was scanned.</p>
+  </footer>
+</div>
+
+<script src="scan.js"></script>
+<script src="common.js"></script>
+<script>
+(async function () {
+  "use strict";
+  const { $, term, fmt } = Common, S = Scan;
+  let meta, scan, tissue;
+  try {
+    meta = await (await fetch("data/volumes.json")).json();
+    [scan, tissue] = await Promise.all([Common.loadPixels("data/" + meta.vol_2mm.scan), Common.loadPixels("data/" + meta.vol_2mm.tissue)]);
+  } catch (e) { return Common.failed(e); }
+  const D2 = meta.vol_2mm.shape, cols = meta.vol_2mm.cols, O = meta.origin_mm;
+  const t1 = Common.unmosaic(scan, D2, cols, 0);
+  const c4 = (ch, px) => Common.coarsen(Common.unmosaic(px, D2, cols, ch), D2, 2);
+  const t2c = c4(1, scan), maskc = c4(2, scan), gmc = c4(0, tissue);
+  const D4 = t2c.shape, n4 = D4[0] * D4[1] * D4[2];
+  const base = new Float32Array(n4), gm = new Float32Array(n4), mask = new Uint8Array(n4);
+  for (let v = 0; v < n4; v++) { base[v] = t2c.data[v] * 4; gm[v] = gmc.data[v] / 255; mask[v] = maskc.data[v] > 127 ? 1 : 0; }
+  const GRID = {
+    func: { dims: D4, voxel_mm: 4, first_mm: O.map((o) => o + 1.5) },
+    anat: { dims: D2, voxel_mm: 2, first_mm: O.map((o) => o + 0.5) },
+  };
+  const run = S.makeRun(GRID.func, base, gm, mask);
+  const design = run.design, T = design.nVol;
+  const COL = { see: [70, 140, 235], tap: [240, 130, 50] };
+
+  const st = { mm: S.LANDMARKS.other.mm.slice(), t: 0, show: "func", blocks: false, cond: "see", thr: 1, playing: false };
+  const maps = {};
+  const grid = () => GRID[st.show === "func" ? "func" : "anat"];
+  const posIn = (g) => st.mm.map((m, k) => Math.max(0, Math.min(g.dims[k] - 1, Math.round((m - g.first_mm[k]) / g.voxel_mm))));
+  const voxel = () => { const p = posIn(GRID.func); return run.index(p[0], p[1], p[2]); };
+
+  function grey(x, y, z) {
+    if (st.show === "func") return Math.min(255, run.value(x + D4[0] * (y + D4[1] * z), st.t) * 0.27);
+    return t1[x + D2[0] * (y + D2[1] * z)];
+  }
+  function overlay(x, y, z) {
+    const map = maps[st.cond];
+    if (st.show !== "map" || !map) return null;
+    const v = map[run.index(Math.min(D4[0] - 1, x >> 1), Math.min(D4[1] - 1, y >> 1), Math.min(D4[2] - 1, z >> 1))];
+    if (v < st.thr) return null;
+    const k = Math.min(1, (v - st.thr) / 2) * 0.55, c = COL[st.cond];
+    return c.map((ch) => Math.round(ch + (255 - ch) * k));
+  }
+  const views = Common.ortho({
+    host: $("#views"), dims: D4, voxel_mm: 4, grey, overlay, pos: posIn(GRID.func),
+    onMove(pos) { const g = grid(); st.mm = pos.map((p, k) => g.first_mm[k] + p * g.voxel_mm); series = null; render(false); },
+  });
+
+  // ---- the blood signal (step 1) ----
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function drawBold() {
+    const cv = $("#bold"), cx = cv.getContext("2d"), ink = css("--ink-3"), strong = css("--ink"), line = css("--line");
+    cx.clearRect(0, 0, cv.width, cv.height);
+    const x0 = 250, x1 = 1570, span = 44, X = (s) => x0 + (s / span) * (x1 - x0), on = 4, off = 20;
+    cx.font = "26px Inter, sans-serif"; cx.textBaseline = "middle";
+    // row 1: activity
+    cx.fillStyle = strong; cx.textAlign = "left";
+    cx.fillText("Nerve cells", 20, 50); cx.fillText("active", 20, 82);
+    cx.fillStyle = css("--see"); cx.fillRect(X(on), 40, X(off) - X(on), 50);
+    cx.strokeStyle = line; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x0, 90); cx.lineTo(x1, 90); cx.stroke();
+    // row 2: signal
+    const yb = 330, yt = 150, Y = (v) => yb - v * (yt - yb) * -1 / 1.15;
+    cx.fillStyle = strong; cx.fillText("fMRI signal", 20, 220); cx.fillText("in that region", 20, 252);
+    cx.strokeStyle = line; cx.beginPath(); cx.moveTo(x0, Y(0)); cx.lineTo(x1, Y(0)); cx.stroke();
+    cx.fillStyle = ink; cx.textAlign = "left"; cx.fillText("usual level", x0 + 6, Y(0) - 22); cx.fillText("about 3 % higher", x0 + 6, Y(1) - 22);
+    cx.setLineDash([6, 8]); cx.beginPath(); cx.moveTo(x0, Y(1)); cx.lineTo(x1, Y(1)); cx.stroke(); cx.setLineDash([]);
+    let area = 0; for (let t = 0; t < 32; t += 0.1) area += S.hrf(t) * 0.1;
+    cx.strokeStyle = css("--accent"); cx.lineWidth = 6; cx.lineJoin = "round"; cx.beginPath();
+    for (let s = 0; s <= span; s += 0.25) {
+      let sum = 0;
+      for (let lag = 0; lag < 32; lag += 0.1) if (s - lag >= on && s - lag < off) sum += S.hrf(lag) * 0.1;
+      cx[s ? "lineTo" : "moveTo"](X(s), Y(sum / area));
+    }
+    cx.stroke();
+    cx.fillStyle = ink; cx.textAlign = "center";
+    for (let s = 0; s <= 40; s += 4) cx.fillText(s, X(s), 375);
+    cx.fillText("seconds", (x0 + x1) / 2, 412);
+  }
+
+  // ---- timeline ----
+  let series = null;
+  const tl = $("#timeline"), tx = tl.getContext("2d"), PX0 = 110, PX1 = 1580;
+  const TX = (t) => PX0 + ((t + 0.5) / T) * (PX1 - PX0);
+  function drawTimeline() {
+    if (!series) series = run.series(voxel());
+    const ink = css("--ink-3"), strong = css("--ink"), line = css("--line"), fill = { see: css("--see"), tap: css("--tap"), rest: css("--rest") };
+    tx.clearRect(0, 0, tl.width, tl.height);
+    tx.font = "24px Inter, sans-serif"; tx.textBaseline = "middle";
+    const top = 90, bot = 440;
+    if (st.blocks) {
+      for (const b of design.blocks) {
+        const a = PX0 + (b.start / design.seconds) * (PX1 - PX0), w = ((b.end - b.start) / design.seconds) * (PX1 - PX0);
+        tx.globalAlpha = 1; tx.fillStyle = fill[b.cond]; tx.fillRect(a, 20, w - 2, 44);
+        if (b.cond !== "rest") { tx.globalAlpha = 0.13; tx.fillRect(a, top, w - 2, bot - top); }
+      }
+      tx.globalAlpha = 1;
+    }
+    let lo = Infinity, hi = -Infinity, mean = 0;
+    for (const v of series) { lo = Math.min(lo, v); hi = Math.max(hi, v); mean += v / T; }
+    const pad = Math.max(4, (hi - lo) * 0.12); lo -= pad; hi += pad;
+    const Y = (v) => bot - ((v - lo) / (hi - lo)) * (bot - top);
+    tx.strokeStyle = line; tx.lineWidth = 2; tx.fillStyle = ink; tx.textAlign = "right";
+    for (const v of [lo + pad, mean, hi - pad]) { tx.beginPath(); tx.moveTo(PX0, Y(v)); tx.lineTo(PX1, Y(v)); tx.stroke(); tx.fillText(Math.round(v), PX0 - 12, Y(v)); }
+    tx.textAlign = "center";
+    for (let s = 0; s <= design.seconds; s += 32) tx.fillText(s + " s", PX0 + (s / design.seconds) * (PX1 - PX0), bot + 34);
+    tx.fillText("time since the run began (one dot per volume)", (PX0 + PX1) / 2, bot + 68);
+    tx.strokeStyle = strong; tx.lineWidth = 3; tx.lineJoin = "round"; tx.beginPath();
+    series.forEach((v, t) => tx[t ? "lineTo" : "moveTo"](TX(t), Y(v)));
+    tx.stroke();
+    tx.fillStyle = strong;
+    series.forEach((v, t) => { tx.beginPath(); tx.arc(TX(t), Y(v), 4.5, 0, 7); tx.fill(); });
+    tx.strokeStyle = "#e0a800"; tx.lineWidth = 4; tx.beginPath(); tx.moveTo(TX(st.t), st.blocks ? 14 : top - 10); tx.lineTo(TX(st.t), bot + 8); tx.stroke();
+    tx.fillStyle = "#e0a800"; tx.beginPath(); tx.arc(TX(st.t), Y(series[st.t]), 9, 0, 7); tx.fill();
+    $("#legend").innerHTML = st.blocks
+      ? `<span>What the participant was doing:</span><span><span class="swatch" style="background:var(--rest);border:1px solid var(--line)"></span>resting</span><span><span class="swatch" style="background:var(--see)"></span>looking at pictures</span><span><span class="swatch" style="background:var(--tap)"></span>tapping the fingers of the right hand</span>`
+      : `<span>Each dot is this voxel's number in one volume. The yellow line is the volume shown above. Drag it to move through time.</span>`;
+  }
+  const scrub = (e) => {
+    const r = tl.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * tl.width;
+    st.t = Math.max(0, Math.min(T - 1, Math.floor(((x - PX0) / (PX1 - PX0)) * T)));
+    render(st.show === "func");
+  };
+  tl.addEventListener("pointerdown", (e) => { tl.setPointerCapture(e.pointerId); stop(); scrub(e); });
+  tl.addEventListener("pointermove", (e) => { if (e.buttons & 1) scrub(e); });
+
+  // ---- play ----
+  let timer = 0;
+  function stop() { clearInterval(timer); st.playing = false; $("#play").textContent = "▶ Play"; }
+  $("#play").addEventListener("click", () => {
+    if (st.playing) return stop();
+    st.playing = true; $("#play").textContent = "❚❚ Pause";
+    if (st.t >= T - 1) st.t = 0;
+    timer = setInterval(() => { st.t++; if (st.t >= T - 1) stop(); render(st.show === "func"); }, 140);
+  });
+  for (const b of document.querySelectorAll("[data-jump]")) b.addEventListener("click", () => { st.mm = go(b.dataset.jump); series = null; render(true); });
+
+  // ---- the map ----
+  function ensureMap(then) {
+    if (maps[st.cond]) return then();
+    $("#map-note").textContent = "Averaging 136 volumes at every voxel…";
+    setTimeout(() => { maps[st.cond] = run.difference(st.cond); then(); }, 30);
+  }
+  function mapNote() {
+    const map = maps[st.cond];
+    if (!map) return;
+    let count = 0, inBrain = 0;
+    for (let v = 0; v < n4; v++) if (mask[v]) { inBrain++; if (map[v] >= st.thr) count++; }
+    $("#map-note").textContent = `${fmt(count)} of ${fmt(inBrain)} brain voxels coloured`;
+  }
+  const setCond = Common.seg($("#cond"), (v) => { st.cond = v; st.show = "map"; ensureMap(() => render(true)); });
+  $("#thr").addEventListener("input", (e) => { st.thr = +e.target.value; st.show = "map"; ensureMap(() => render(true)); });
+  const setShow = Common.seg($("#show"), (v) => { st.show = v; if (v === "map") ensureMap(() => render(true)); else render(true); });
+
+  // ---- everything that depends on the state ----
+  const NOTES = {
+    func: "One volume of the run: 4 mm voxels, collected in 2 seconds.",
+    anat: "The detailed scan from the last page (shown here with 2 mm voxels).",
+    map: "Colour marks voxels whose signal was higher during the task.",
+  };
+  function render(redrawViews) {
+    const g = grid();
+    if (redrawViews) views.set({ dims: g.dims, voxel_mm: g.voxel_mm, pos: posIn(g) });
+    setShow(st.show); setCond(st.cond);
+    $("#show-note").textContent = NOTES[st.show];
+    $("#thr").value = st.thr; $("#thr-o").textContent = st.thr.toFixed(1) + " %";
+    const p = posIn(GRID.func), sec = st.t * S.TR;
+    $("#r-addr").textContent = `[ ${p.map((q) => q + 1).join(", ")}, ${st.t + 1} ]`;
+    $("#r-val").textContent = run.value(voxel(), st.t);
+    $("#r-size").textContent = `${D4.join(" × ")} × ${T} = ${fmt(n4 * T)} numbers`;
+    $("#clock").textContent = `Volume ${st.t + 1} of ${T} · ${Math.floor(sec / 60)} min ${String(sec % 60).padStart(2, "0")} s` + (st.blocks ? ` · ${S.CONDS[design.cond[st.t]]}` : "");
+    drawTimeline();
+    if (st.show === "map") mapNote();
+  }
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { drawBold(); drawTimeline(); });
+  drawBold();
+
+  const set = (change) => { stop(); Object.assign(st, change); if (change.mm) series = null; };
+  // the buttons for the two task regions go to the voxel where the planted response is strongest
+  const SPOT = { other: S.LANDMARKS.other.mm };
+  for (const c of ["see", "tap"]) {
+    let best = 0;
+    for (let v = 1; v < n4; v++) if (run.amp[c][v] > run.amp[c][best]) best = v;
+    const p = [best % D4[0], Math.floor(best / D4[0]) % D4[1], Math.floor(best / (D4[0] * D4[1]))];
+    SPOT[c] = p.map((q, k) => GRID.func.first_mm[k] + q * 4);
+  }
+  const go = (key) => SPOT[key].slice();
+  Common.steps([
+    { title: "A signal that follows activity",
+      html: `<p>Tissue does not change when you think, so the structural scan cannot see thinking. Blood does change.</p>
+        <p>Active nerve cells use energy. Within a couple of seconds, the brain sends extra oxygen-rich blood to the busy region, more than the cells use up. Blood that carries oxygen and blood that has given it up act differently inside a magnet, so the scanner's signal from that region <b>rises a little</b> while the extra blood is there.</p>
+        <p>This is the ${term("bold", "BOLD signal")}, and it is what fMRI measures. Three things about it matter for everything that follows:</p>
+        <p><b>It is indirect.</b> fMRI tracks the blood supply, not the nerve cells themselves.<br>
+        <b>It is slow.</b> The ${term("hrf", "blood response")} lags the activity by several seconds and outlasts it.<br>
+        <b>It is small.</b> The signal changes by a few percent at most.</p>
+        <p>The graph shows a region whose cells are active for 16 seconds, and the signal that results.</p>`,
+      enter() { set({ show: "func", blocks: false, t: 0, mm: go("other") }); render(true); Common.focus(["p-bold"], ["p-views", "p-time", "p-map", "p-cmp"]); } },
+    { title: "Fast, rough pictures",
+      html: `<p>To follow a signal that changes over seconds, the scanner has to image the whole brain every second or two. A detailed structural scan takes minutes, so something has to give.</p>
+        <p class="do">Switch between <b>Functional image</b> and <b>Structural image</b>.</p>
+        <p>The functional image uses large voxels (here 4 mm on a side; 2 to 3 mm is common) and timing that is sensitive to blood oxygen. It is blurry, and fluid is bright in it. It is a poor picture of anatomy, and that is fine: it is not for looking at. It is one measurement of the blood signal at every voxel, made in 2 seconds.</p>
+        <p>It is still a 3D image like the one on the last page, only smaller: 48 × 57 × 48 voxels.</p>`,
+      enter() { set({ show: "func", blocks: false, t: 0 }); render(true); Common.focus(["p-views"], ["p-bold", "p-time", "p-map", "p-cmp"]); } },
+    { title: "A film of the brain",
+      html: `<p>In an fMRI session the scanner takes one of these 3D images, called a <b>volume</b>, every 2 seconds (the ${term("tr", "volume time")}) while the participant does a task. This run lasts four and a half minutes and has 136 volumes.</p>
+        <p class="do">Press <b>Play</b> to run through them, like the frames of a film.</p>
+        <p>You will see a faint flicker and nothing else. The brain does not light up. The changes fMRI is after are a few percent of the signal, too small to see by eye in the pictures, and mixed with random ${term("noise", "noise")}.</p>
+        <p>So fMRI data is not studied by watching the film. It is studied one voxel at a time, as numbers.</p>`,
+      enter() { set({ show: "func", blocks: false, t: 0 }); render(true); Common.focus(["p-views", "p-time"], ["p-bold", "p-map", "p-cmp"]); } },
+    { title: "One voxel across time",
+      html: `<p>Pick one voxel and collect its number from every volume, in order. That list of 136 numbers is the voxel's <b>time series</b>. It is drawn in the graph.</p>
+        <p class="do">Click different places in the brain pictures. Each voxel has its own time series. Drag the yellow line to move through time.</p>
+        <p>Look at the <b>address</b>. It now has four counts: three to say where the voxel is, and a fourth to say <b>which volume</b>, that is, when. This is the <b>4D ${term("matrix", "matrix")}</b>: every voxel, at every time point, holds one number.</p>
+        <p>There are two ways to read it, and both are correct. Fix the time and you get a 3D picture of the whole brain at one moment. Fix the place and you get one spot's history across the run. Here that makes almost 18 million numbers from a scan under five minutes long.</p>
+        <p>So far the wiggles in the graph mean nothing. Something is missing.</p>`,
+      enter() { set({ show: "func", blocks: false, mm: go("see") }); render(true); Common.focus(["p-time", "p-views"], ["p-bold", "p-map", "p-cmp"]); } },
+    { title: "The experiment gives time a meaning",
+      html: `<p>What is missing is a record of what the participant was doing. The scanner's clock and the experiment's clock run together, so every volume can be labelled with what was happening when it was taken.</p>
+        <p>In this experiment the participant alternated, every 16 seconds, between <b>resting</b>, <b>looking at pictures</b>, and <b>tapping the fingers of the right hand</b> (a ${term("block", "block design")}). The coloured bar above the graph shows the schedule.</p>
+        <p class="do">Use the <b>Jump to a voxel</b> buttons. Compare the visual cortex, the left motor cortex and the frontal cortex.</p>
+        <p>The voxel in the visual cortex rises during every picture block and falls back at rest. It ignores the tapping. The motor cortex voxel does the reverse. The frontal voxel follows neither. Notice also that each rise starts a few seconds <b>after</b> its block begins: the slow blood response from step 1.</p>
+        <p>This is the central idea of fMRI. The fourth dimension is not just time; it is <b>the experiment unfolding</b>. A voxel is interesting when its numbers go up and down in step with what the person was seeing, doing or thinking.</p>`,
+      enter() { set({ show: "func", blocks: true, mm: go("see") }); render(true); Common.focus(["p-time"], ["p-bold", "p-map", "p-cmp"]); } },
+    { title: "From 4D to a map",
+      html: `<p>You checked three voxels by eye. A computer can check all of them. For each voxel, take its average during the picture blocks and subtract its average during rest. Where that difference is large, the voxel responded to pictures.</p>
+        <p>Doing this at every voxel squeezes the time dimension out: the 4D image becomes a single 3D <b>map</b>, one number per voxel. Coloured and laid over the detailed structural scan, it is the kind of “brain activation” figure seen in papers and the news.</p>
+        <p class="do">Compare <b>Pictures minus rest</b> with <b>Tapping minus rest</b>. Then lower the cut-off and watch what happens.</p>
+        <p>Pictures give a patch at the back of the brain (the visual cortex). Tapping the right hand gives a patch on the <b>left</b>, since each half of the brain controls the opposite side of the body. With a low cut-off, specks appear all over: that is noise passing the bar by chance, and a reminder that the coloured blobs are the output of a calculation with a threshold someone chose.</p>
+        <p>Real analyses replace the simple subtraction with a statistical model, the ${term("glm", "general linear model")}, which also says how sure each difference is. The idea is the same.</p>`,
+      enter() { set({ show: "map", blocks: true, cond: "see", thr: 1, mm: go("see") }); ensureMap(() => render(true)); Common.focus(["p-map", "p-views"], ["p-bold", "p-cmp"]); } },
+    { title: "MRI and fMRI, side by side",
+      html: `<p><b>MRI</b> gives one detailed 3D image of tissue: structure.</p>
+        <p><b>fMRI</b> is not just MRI repeated. Take a structural scan a hundred times and you get the same picture a hundred times, since tissue does not change. fMRI changes <b>what is measured</b> (a signal tied to blood oxygen, which follows activity) and then <b>measures it over time</b>. The two together give a 4D image of the brain at work: function, where the structural scan shows form.</p>
+        <p><b>The 4D matrix</b> has three counts for where and one for when. Lined up with the experiment, “when” becomes “during which condition”, and that is what turns a pile of numbers into an answer to a psychological question.</p>
+        <p>The tasks here were simple on purpose. Swap them for remembered and forgotten words, familiar and unfamiliar faces, or the scenes of a film, and the logic does not change: find the voxels whose signal follows the thing you care about.</p>
+        <p>Remember the limits, too. The signal is blood, not nerve cells; it is slow; it is small and noisy; and the simulated brain on this page is far tidier than a real one.</p>
+        <p>The table sums up the comparison. To go further, the next tutorial runs a full analysis on a simulated experiment.</p>`,
+      enter() { set({ show: "map", blocks: true }); ensureMap(() => render(true)); Common.focus(["p-cmp"], ["p-bold"]); } },
+  ], { nextPage: { href: "../brainfeatures/", label: "Next tutorial: From stimulus features to brain activity" } });
+})();
+</script>
+</body>
+</html>

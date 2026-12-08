@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>From tissue to a picture · fMRI basics</title>
+<meta name="description" content="How an MRI scanner turns the properties of brain tissue into numbers, and the numbers into a greyscale picture.">
+<link rel="stylesheet" href="style.css">
+<style>
+  .imgcol { max-width: 440px; }
+  #mode button { padding: 5px 8px; font-size: 0.82rem; }
+  #lens { width: 100%; height: auto; border-radius: 8px; }
+  #curves { width: 100%; height: auto; }
+  .tissues { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .tissue { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: grid; gap: 4px; font-size: 0.85rem; }
+  .tissue .chip { height: 34px; border-radius: 5px; border: 1px solid var(--line); }
+  .tissue .nm { font-weight: 600; }
+  .scale { height: 14px; border-radius: 4px; background: linear-gradient(90deg, #000, #fff); border: 1px solid var(--line); margin-top: 10px; }
+  .scale-l { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brandline">
+      <h1>From tissue to a picture</h1>
+      <span class="badge">Real scans · simulated scanner</span>
+    </div>
+    <p class="lede">An MRI picture of the brain looks like a black-and-white photograph, but no camera is involved. The scanner measures a number at each point inside the head, and the number depends on what kind of tissue is there. Shades of grey are just a way to show those numbers. This page shows where the numbers come from.</p>
+    <nav class="series" aria-label="Pages in this series">
+      <span class="current" aria-current="page">1 · From tissue to a picture</span>
+      <a href="volume.html">2 · From slices to a volume</a>
+      <a href="fmri.html">3 · Activity over time: fMRI</a>
+    </nav>
+  </header>
+
+  <div class="notice" id="nodata" hidden>The brain images did not load. If you opened this page straight from a folder, serve it instead: <code>python3 -m http.server</code>.</div>
+
+  <div class="bench">
+    <div class="side">
+      <section class="panel" id="p-try" aria-labelledby="h-try">
+        <h2 id="h-try">Step by step</h2>
+        <div class="steps" id="steps"></div>
+        <div class="step-text" id="step-text" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <div class="main">
+      <div class="cols">
+        <section class="panel imgcol" id="p-image" aria-labelledby="h-image">
+          <h2 id="h-image">One slice through the head</h2>
+          <div class="seg" id="mode" role="group" aria-label="What to show">
+            <button type="button" data-v="t1">Real scan A</button>
+            <button type="button" data-v="t2">Real scan B</button>
+            <button type="button" data-v="map">Tissue map</button>
+            <button type="button" data-v="sim">Simulated scan</button>
+          </div>
+          <div class="scan" style="margin-top:10px">
+            <canvas id="slice" class="pix" width="193" height="229" role="img" aria-label="A horizontal slice through the head, seen from above"></canvas>
+            <span class="tag l">left</span><span class="tag r">right</span><span class="tag t">front</span><span class="tag b">back</span>
+          </div>
+          <p class="hint" id="mode-note"></p>
+        </section>
+
+        <div style="display:grid; gap:14px; min-width:0">
+          <section class="panel" id="p-lens" aria-labelledby="h-lens">
+            <h2 id="h-lens">Up close: the numbers</h2>
+            <canvas id="lens" width="660" height="660" role="img" aria-label="An enlarged patch of the picture, with the number stored for each square"></canvas>
+            <div class="scale" aria-hidden="true"></div>
+            <div class="scale-l" aria-hidden="true"><span>0 · black</span><span>128</span><span>255 · white</span></div>
+            <div class="readout"><span><span class="k">Centre square</span><b id="r-val" class="mono"></b></span><span><span class="k">Tissue there</span><b id="r-tis"></b></span></div>
+          </section>
+        </div>
+      </div>
+
+      <section class="panel" id="p-timing" aria-labelledby="h-timing">
+        <h2 id="h-timing">The scanner's timing</h2>
+        <div class="row">
+          <span class="hint" style="margin:0">Ready-made settings:</span>
+          <div class="seg" id="preset" role="group" aria-label="Ready-made timing">
+            <button type="button" data-v="t1w">Short wait between pulses</button>
+            <button type="button" data-v="t2w">Long waits</button>
+            <button type="button" data-v="pdw">Water content</button>
+          </div>
+        </div>
+        <div class="scrollx"><canvas id="curves" width="1600" height="520" role="img" aria-label="Two graphs: how each tissue's signal recovers between pulses, and how it fades before the scanner listens"></canvas></div>
+        <div class="ctl"><label for="tr">Time between pulses</label><input type="range" id="tr" min="200" max="6000" step="50" value="500"><output id="tr-o" for="tr"></output></div>
+        <div class="ctl"><label for="te">Wait before listening</label><input type="range" id="te" min="5" max="250" step="5" value="15"><output id="te-o" for="te"></output></div>
+        <div class="tissues" id="tissues"></div>
+        <p class="hint">Signal is shown from 0 to 100, where 100 is pure water measured with no loss. The simulated scan sets its brightest tissue close to white, as a real display would.</p>
+      </section>
+    </div>
+  </div>
+
+  <footer class="credits">
+    <p><b>Images.</b> Real scans A and B and the tissue map are the ICBM 152 Nonlinear Asymmetrical template, version 2009c: an average of 152 healthy adults. Copyright © 1993–2004 Louis Collins, McConnell Brain Imaging Centre, Montreal Neurological Institute, McGill University (<a href="ICBM152-license.txt">licence</a>). Fonov et al. (2011), <a href="https://doi.org/10.1016/j.neuroimage.2010.07.033">NeuroImage 54:313–327</a>. Obtained from <a href="https://www.templateflow.org/">TemplateFlow</a>; converted to 8-bit images for this page.</p>
+    <p><b>Simulated scan.</b> Computed in your browser from the tissue map with the standard spin-echo signal formula and typical tissue values at 3 tesla. It covers the brain only: skull and scalp are not simulated.</p>
+  </footer>
+</div>
+
+<script src="scan.js"></script>
+<script src="common.js"></script>
+<script>
+(async function () {
+  "use strict";
+  const { $, term } = Common, S = Scan;
+  const W = 193, H = 229;
+  let px;
+  try { px = await Common.loadPixels("data/slice-1mm.png"); } catch (e) { return Common.failed(e); }
+  // channel c of the left (0) or right (1) tile at picture position (col, row)
+  const at = (tile, c, col, row) => px.data[(row * px.width + tile * W + col) * 4 + c];
+  const RGB = { gm: [224, 122, 46], wm: [70, 140, 235], csf: [165, 110, 240] };
+  const NOTES = {
+    t1: "A real scan (an average of 152 people). White matter is bright, fluid is dark.",
+    t2: "A real scan of the same brains, made with different timing. Now fluid is bright.",
+    map: "<span class='swatch' style='background:rgb(224,122,46)'></span>grey matter <span class='swatch' style='background:rgb(70,140,235);margin-left:10px'></span>white matter <span class='swatch' style='background:rgb(165,110,240);margin-left:10px'></span>fluid. Worked out from the scans by software; skull and scalp are left blank.",
+    sim: "Computed from the tissue map and the timing set below. Brain only.",
+  };
+  const st = { mode: "t1", tr: 500, te: 15, col: 84, row: 76 };
+  const grey = new Uint8ClampedArray(W * H);   // the numbers behind the picture being shown
+
+  function tissueSignals() {
+    const s = {};
+    for (const k in S.TISSUES) s[k] = S.signal(S.TISSUES[k], st.tr, st.te);
+    s.top = Math.max(s.gm, s.wm, s.csf);
+    return s;
+  }
+  function compute() {
+    const s = tissueSignals(), gain = 235 / s.top / 255;
+    for (let row = 0, i = 0; row < H; row++) for (let col = 0; col < W; col++, i++) {
+      if (st.mode === "t1") grey[i] = at(0, 0, col, row);
+      else if (st.mode === "t2") grey[i] = at(0, 1, col, row);
+      else if (at(0, 2, col, row) < 128) grey[i] = 0;
+      else grey[i] = (at(1, 0, col, row) * s.gm + at(1, 1, col, row) * s.wm + at(1, 2, col, row) * s.csf) * gain;
+    }
+  }
+  const sliceCtx = $("#slice").getContext("2d");
+  function drawSlice() {
+    const img = sliceCtx.createImageData(W, H), d = img.data;
+    for (let row = 0, i = 0; row < H; row++) for (let col = 0; col < W; col++, i++) {
+      const o = i * 4;
+      if (st.mode === "map") {
+        const inb = at(0, 2, col, row) >= 128 ? 1 / 255 : 0;
+        const g = at(1, 0, col, row) * inb, w = at(1, 1, col, row) * inb, c = at(1, 2, col, row) * inb;
+        for (let k = 0; k < 3; k++) d[o + k] = g * RGB.gm[k] + w * RGB.wm[k] + c * RGB.csf[k];
+      } else d[o] = d[o + 1] = d[o + 2] = grey[i];
+      d[o + 3] = 255;
+    }
+    sliceCtx.putImageData(img, 0, 0);
+    sliceCtx.strokeStyle = "#ffd21f"; sliceCtx.lineWidth = 1;
+    sliceCtx.strokeRect(st.col - R - 0.5, st.row - R - 0.5, 2 * R + 2, 2 * R + 2);
+  }
+  // lens: (2R+1) squares on a side, each with its number
+  const R = 5, lens = $("#lens"), lctx = lens.getContext("2d");
+  function tissueAt(col, row) {
+    if (col < 0 || row < 0 || col >= W || row >= H || at(0, 2, col, row) < 128) return "Outside the brain: skull, scalp or air";
+    const p = { gm: at(1, 0, col, row), wm: at(1, 1, col, row), csf: at(1, 2, col, row) };
+    const names = { gm: "grey matter", wm: "white matter", csf: "fluid" };
+    const order = Object.keys(p).sort((a, b) => p[b] - p[a]);
+    if (p[order[0]] < 90) return "Outside the brain: skull, scalp or air";
+    return p[order[0]] > 190 ? names[order[0]][0].toUpperCase() + names[order[0]].slice(1) : `A mix: ${names[order[0]]} and ${names[order[1]]}`;
+  }
+  function drawLens() {
+    const n = 2 * R + 1, cell = lens.width / n;
+    lctx.font = `600 ${Math.round(cell * 0.3)}px ui-monospace, Menlo, Consolas, monospace`;
+    lctx.textAlign = "center"; lctx.textBaseline = "middle";
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const col = st.col - R + i, row = st.row - R + j, inside = col >= 0 && row >= 0 && col < W && row < H;
+      const v = inside ? grey[row * W + col] : 0;
+      lctx.fillStyle = `rgb(${v},${v},${v})`;
+      lctx.fillRect(i * cell, j * cell, cell + 1, cell + 1);
+      lctx.fillStyle = v > 120 ? "#000" : "#fff";
+      lctx.fillText(String(v), (i + 0.5) * cell, (j + 0.5) * cell);
+    }
+    lctx.strokeStyle = "#ffd21f"; lctx.lineWidth = 4;
+    lctx.strokeRect(R * cell, R * cell, cell, cell);
+    const v = grey[st.row * W + st.col];
+    $("#r-val").innerHTML = `${v} <span class="swatch" style="background:rgb(${v},${v},${v});border:1px solid var(--line);margin-left:6px"></span>`;
+    $("#r-tis").textContent = tissueAt(st.col, st.row);
+  }
+
+  // curves: recovery between pulses, then fading before listening
+  const cv = $("#curves"), cx = cv.getContext("2d");
+  function drawCurves() {
+    const css = getComputedStyle(document.documentElement), ink = css.getPropertyValue("--ink-3").trim(), line = css.getPropertyValue("--line").trim(), strong = css.getPropertyValue("--ink").trim();
+    const col = { gm: css.getPropertyValue("--gm").trim(), wm: css.getPropertyValue("--wm").trim(), csf: css.getPropertyValue("--csf").trim() };
+    cx.clearRect(0, 0, cv.width, cv.height);
+    cx.font = "26px Inter, sans-serif"; cx.lineJoin = "round";
+    const plots = [
+      { x0: 90, x1: 880, max: 6000, mark: st.tr, title: "1 · Between pulses, the signal recovers", unit: "ms since the last pulse", ticks: [0, 2000, 4000, 6000],
+        f: (t, ms) => 100 * t.pd * S.recovered(t, ms) },
+      { x0: 1000, x1: 1580, max: 250, mark: st.te, title: "2 · Before the scanner listens, it fades", unit: "ms waited", ticks: [0, 100, 200],
+        f: (t, ms) => 100 * t.pd * S.recovered(t, st.tr) * S.remaining(t, ms) },
+    ];
+    const y0 = 430, y1 = 70, Y = (v) => y0 - (v / 100) * (y0 - y1);
+    for (const p of plots) {
+      const X = (ms) => p.x0 + (ms / p.max) * (p.x1 - p.x0);
+      cx.fillStyle = strong; cx.textAlign = "left"; cx.font = "600 27px Inter, sans-serif";
+      cx.fillText(p.title, p.x0, 38);
+      cx.font = "24px Inter, sans-serif"; cx.fillStyle = ink; cx.strokeStyle = line; cx.lineWidth = 2;
+      for (const v of [0, 50, 100]) { cx.beginPath(); cx.moveTo(p.x0, Y(v)); cx.lineTo(p.x1, Y(v)); cx.stroke(); cx.textAlign = "right"; cx.fillText(v, p.x0 - 12, Y(v) + 8); }
+      cx.textAlign = "center";
+      for (const t of p.ticks) cx.fillText(t, X(t), y0 + 34);
+      cx.fillText(p.unit, (p.x0 + p.x1) / 2, y0 + 72);
+      cx.strokeStyle = strong; cx.setLineDash([8, 8]); cx.beginPath(); cx.moveTo(X(p.mark), y1 - 14); cx.lineTo(X(p.mark), y0); cx.stroke(); cx.setLineDash([]);
+      for (const k in S.TISSUES) {
+        cx.strokeStyle = cx.fillStyle = col[k]; cx.lineWidth = 5; cx.beginPath();
+        for (let i = 0; i <= 200; i++) { const ms = (i / 200) * p.max; cx[i ? "lineTo" : "moveTo"](X(ms), Y(p.f(S.TISSUES[k], ms))); }
+        cx.stroke();
+        cx.beginPath(); cx.arc(X(p.mark), Y(p.f(S.TISSUES[k], p.mark)), 10, 0, 7); cx.fill();
+      }
+    }
+    cx.save(); cx.translate(28, (y0 + y1) / 2); cx.rotate(-Math.PI / 2); cx.fillStyle = ink; cx.textAlign = "center"; cx.fillText("signal", 0, 0); cx.restore();
+  }
+  function drawTissues() {
+    const s = tissueSignals();
+    const order = Object.keys(S.TISSUES).sort((a, b) => s[b] - s[a]);
+    $("#tissues").innerHTML = Object.keys(S.TISSUES).map((k) => {
+      const g = Math.round((s[k] / s.top) * 235), rank = ["Brightest", "In between", "Darkest"][order.indexOf(k)];
+      return `<div class="tissue"><div class="chip" style="background:rgb(${g},${g},${g})"></div><div class="nm"><span class="swatch" style="background:var(--${k})"></span>${S.TISSUES[k].name}</div><div class="mono">signal ${(100 * s[k]).toFixed(0)} → grey ${g}</div><div class="hint" style="margin:0">${rank}</div></div>`;
+    }).join("");
+  }
+
+  const setMode = Common.seg($("#mode"), (v) => { st.mode = v; render(); });
+  const setPreset = Common.seg($("#preset"), (v) => { st.tr = S.PRESETS[v].tr; st.te = S.PRESETS[v].te; if (st.mode !== "sim") st.mode = "sim"; render(); });
+  function render() {
+    setMode(st.mode);
+    $("#mode-note").innerHTML = NOTES[st.mode];
+    $("#tr").value = st.tr; $("#te").value = st.te;
+    $("#tr-o").textContent = st.tr + " ms"; $("#te-o").textContent = st.te + " ms";
+    const match = Object.keys(S.PRESETS).find((k) => S.PRESETS[k].tr === st.tr && S.PRESETS[k].te === st.te);
+    setPreset(match || "");
+    compute(); drawSlice(); drawLens(); drawCurves(); drawTissues();
+  }
+  for (const id of ["tr", "te"]) $("#" + id).addEventListener("input", (e) => { st[id] = +e.target.value; st.mode = "sim"; render(); });
+  const slice = $("#slice");
+  const point = (e) => {
+    const r = slice.getBoundingClientRect();
+    st.col = Math.max(0, Math.min(W - 1, Math.floor(((e.clientX - r.left) / r.width) * W)));
+    st.row = Math.max(0, Math.min(H - 1, Math.floor(((e.clientY - r.top) / r.height) * H)));
+    drawSlice(); drawLens();
+  };
+  slice.addEventListener("pointerdown", (e) => { slice.setPointerCapture(e.pointerId); point(e); });
+  slice.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" || e.buttons & 1) point(e); });
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+
+  const show = (mode, preset) => { st.mode = mode; if (preset) { st.tr = S.PRESETS[preset].tr; st.te = S.PRESETS[preset].te; } render(); };
+  Common.steps([
+    { title: "A picture made of numbers",
+      html: `<p>This is a real MRI picture of a head, seen from above, as if a thin slice had been cut out just above the eyes. The folded brain fills the middle; skull and scalp surround it.</p>
+        <p class="do">Move the pointer over the picture (or tap it). The yellow box is enlarged on the right.</p>
+        <p>Up close, the picture is a grid of squares, and each square holds <b>one number</b>. A small number is drawn dark, a large number is drawn light. That is all a greyscale image is: numbers shown as shades.</p>
+        <p>So the real question is where the numbers come from. Each one is a measurement the scanner made at one small spot in the head.</p>`,
+      enter() { show("t1"); Common.focus(["p-image", "p-lens"], ["p-timing"]); } },
+    { title: "Three kinds of material",
+      html: `<p>The picture now shows what is at each spot instead of what the scanner measured. Inside the skull there are three main materials:</p>
+        <p><span class="swatch" style="background:var(--gm)"></span><b>${term("gm", "Grey matter")}</b>: the folded outer sheet and some islands deep inside. It holds the nerve cells.<br>
+        <span class="swatch" style="background:var(--wm)"></span><b>${term("wm", "White matter")}</b>: the wiring that connects them, wrapped in a fatty coating.<br>
+        <span class="swatch" style="background:var(--csf)"></span><b>${term("csf", "Fluid")}</b>: watery liquid around the brain and in the hollow spaces at its centre.</p>
+        <p class="do">Switch between <b>Tissue map</b> and <b>Real scan A</b>. Which material is brightest in the scan? Which is darkest?</p>
+        <p>The scan's greys follow the tissue. White matter is light, grey matter is mid-grey, fluid is nearly black. The scanner can tell these materials apart. Next: how.</p>`,
+      enter() { show("map"); Common.focus(["p-image"], ["p-timing"]); } },
+    { title: "What the scanner listens to",
+      html: `<p>All three materials are mostly water. Inside the scanner's strong magnet, the hydrogen in water acts like a crowd of tiny compass needles that line up with the magnet. The scanner sends a brief radio pulse that knocks them out of line. As they swing back, they give off a faint radio signal of their own. The scanner listens to that signal, spot by spot.</p>
+        <p>The scanner repeats this pulse-and-listen cycle many times, and two things about a material decide how strong its signal is:</p>
+        <p><b>Graph 1.</b> After a pulse, a material needs time before it can give a full signal again. Fatty white matter recovers quickly; fluid is very slow. (This recovery time is called ${term("t1", "T1")}.)</p>
+        <p><b>Graph 2.</b> Once a material starts giving signal, the signal fades. It fades quickly in tissue and slowly in fluid. (This fading time is called ${term("t2", "T2")}.)</p>
+        <p>The dashed lines mark the two choices the person running the scanner makes: how long to wait <b>between pulses</b>, and how long to wait <b>before listening</b>. The dots show how much signal each material has at that moment. Those three dots become the three greys in the picture.</p>`,
+      enter() { show("sim", "t1w"); Common.focus(["p-timing"], ["p-lens"]); } },
+    { title: "Timing decides who is bright",
+      html: `<p>The picture is now a <b>simulated scan</b>: the tissue map, with each material painted in the grey its signal works out to.</p>
+        <p class="do">Drag <b>Time between pulses</b> slowly to the right and watch the dots in graph 1. Then drag <b>Wait before listening</b> to the right and watch graph 2.</p>
+        <p>With a <b>short</b> time between pulses, fluid has barely recovered when the next pulse arrives, so it stays dark, and fast-recovering white matter is brightest. This is the classic picture of brain anatomy (a “${term("weighted", "T1-weighted")}” image).</p>
+        <p>With <b>long</b> waits, everything recovers fully, but by the time the scanner listens the tissue signal has faded and only fluid is still strong. Now fluid is white and white matter is darkest (a “T2-weighted” image).</p>
+        <p>Same head, same tissue, different picture. No setting is the “true” one. Each is chosen to make a particular difference between materials easy to see.</p>`,
+      enter() { show("sim", "t1w"); Common.focus(["p-timing", "p-image"], []); } },
+    { title: "Check it against real scans",
+      html: `<p>Real scans A and B are two pictures of the same brains made with different timing.</p>
+        <p class="do">Choose <b>Short wait between pulses</b> and compare the simulated scan with <b>Real scan A</b>. Then choose <b>Long waits</b> and compare with <b>Real scan B</b>.</p>
+        <p>The simulation knows only three numbers per material, yet it gets the look of both real scans right. That is good evidence for the idea of this page: <b>an MRI picture is a map of tissue properties</b>, written as numbers and displayed as greys.</p>
+        <p>The real scans also show skull, scalp and fat, which the simulation leaves out, and they are a little noisy, as all measurements are.</p>`,
+      enter() { show("sim", "t1w"); Common.focus(["p-image", "p-timing"], []); } },
+    { title: "What you have so far",
+      html: `<p><b>A scanner measures; it does not photograph.</b> At each small spot it records how much radio signal the water there gives off.</p>
+        <p><b>Tissue sets the number.</b> Grey matter, white matter and fluid recover and fade at different speeds, so they return different amounts of signal.</p>
+        <p><b>Grey is how we display the number.</b> Low is dark, high is light.</p>
+        <p>This picture is one thin slice, taken while nothing in particular was happening in the brain. It shows <b>structure</b>: what is where. The next page stacks many slices into a whole brain.</p>`,
+      enter() { show("t1"); Common.focus([], []); } },
+  ], { nextPage: { href: "volume.html", label: "Next page: From slices to a volume" } });
+})();
+</script>
+</body>
+</html>

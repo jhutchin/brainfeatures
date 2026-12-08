@@ -4,6 +4,7 @@ Interactive tutorials from the lab, served by GitHub Pages at [learn.hulacon.org
 
 | Tutorial | Address | Source |
 |---|---|---|
+| fMRI basics: from brain structure to activity over time | `/fmri-basics/` | [`tutorials/fmri-basics/`](tutorials/fmri-basics/) |
 | From stimulus features to brain activity | `/brainfeatures/` | [`tutorials/brainfeatures/`](tutorials/brainfeatures/) |
 
 ## Layout
