@@ -1,0 +1,13 @@
+{
+  "title": "From stimulus features to brain activity",
+  "summary": "What it means to describe a picture, a sound or a film as a set of features, and how an fMRI analysis maps those features onto cortex. You work with real stimuli and a simulated brain whose true answer you can always check.",
+  "tags": ["fMRI", "encoding models", "GLM"],
+  "order": 10,
+  "start": "features.html",
+  "pages": [
+    {"title": "What a feature is", "href": "features.html", "blurb": "Features computed live on pictures and sounds, and what makes two stimuli similar."},
+    {"title": "Features over time", "href": "film.html", "blurb": "A real film playing beside the features measured from it."},
+    {"title": "Synthetic Cortex", "href": "index.html", "blurb": "A simulated fMRI experiment, analysed with a general linear model."}
+  ],
+  "root_redirects": ["features.html", "film.html"]
+}

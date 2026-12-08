@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Learn · HULACON</title>
+<meta name="description" content="Interactive tutorials from the lab: work through a method in the browser, with nothing to install.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Atkinson+Hyperlegible+Mono:wght@400;600&display=swap">
+<style>
+  /* Same palette and type as the tutorials, so the menu and its pages read as one site. */
+  :root {
+    --bg: #f3f5f6; --panel: #ffffff; --ink: #121619; --ink-2: #49525a; --ink-3: #737c85;
+    --line: #dce1e5; --accent: #0b6e69; --accent-soft: #d6ece9; --on-accent: #ffffff;
+    --font-body: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --r: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111416; --panel: #191d20; --ink: #eef1f3; --ink-2: #b3bbc2; --ink-3: #848d95;
+      --line: #2b3237; --accent: #47b8ad; --accent-soft: #173734; --on-accent: #0b1514;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body);
+    font-size: 16px; line-height: 1.5;
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
+    padding-block: 48px 56px;
+  }
+  h1, h2, h3, p { margin: 0; }
+  h1, h2 { text-wrap: balance; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 36px; }
+
+  .site { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+  header { display: grid; gap: 12px; }
+  h1 { font-size: clamp(1.9rem, 5vw, 2.6rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+  .lede { max-width: 62ch; color: var(--ink-2); font-size: 1.05rem; }
+
+  .list { display: grid; gap: 18px; }
+  .list > h2 { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);
+    padding: 22px 24px; display: grid; gap: 14px;
+  }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 0; list-style: none; }
+  .tags li { font-family: var(--font-mono); font-size: 0.72rem; padding: 2px 8px; border-radius: 4px; background: var(--accent-soft); color: var(--ink); }
+  .card h3 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
+  .card h3 a { color: inherit; text-decoration: none; }
+  .card h3 a:hover { color: var(--accent); }
+  .card .summary { color: var(--ink-2); max-width: 68ch; }
+  .pages { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .pages li { border-bottom: 1px solid var(--line); }
+  .pages a {
+    display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 2px 10px; align-items: baseline;
+    padding: 10px 6px; color: inherit; text-decoration: none; border-radius: 6px;
+  }
+  .pages a:hover { background: var(--accent-soft); }
+  .pages .n { font-family: var(--font-mono); font-size: 0.82rem; color: var(--ink-3); }
+  .pages .t { font-weight: 600; }
+  .pages .b { grid-column: 2; font-size: 0.9rem; color: var(--ink-2); }
+  .start {
+    justify-self: start; background: var(--accent); color: var(--on-accent); font-weight: 600;
+    text-decoration: none; padding: 8px 16px; border-radius: 7px;
+  }
+  .start:hover { filter: brightness(1.08); }
+
+  footer { color: var(--ink-3); font-size: 0.86rem; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="site">learn.hulacon.org</p>
+    <h1>Interactive tutorials from the lab</h1>
+    <p class="lede">Each tutorial lets you work through a method hands-on: change something, see what happens, and check it against the answer. Everything runs in your browser, with nothing to install.</p>
+  </header>
+
+  <main class="list">
+    <h2>Tutorials</h2>
+<!-- TUTORIALS: build/make_site.py replaces this line with one card per tutorials/<slug>/tutorial.json -->
+  </main>
+
+  <footer>
+    <p>Source for every tutorial is on <a href="https://github.com/jhutchin/brainfeatures">GitHub</a>.</p>
+  </footer>
+</div>
+</body>
+</html>

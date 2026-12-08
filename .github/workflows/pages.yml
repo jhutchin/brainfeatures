@@ -22,18 +22,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Engine tests
-        run: node tests/test_sim.js
-      - name: Assemble site
+      # Builds the menu and every tutorial. Each tutorial's build.sh runs its own tests,
+      # and a failing test stops the deploy.
+      - name: Build and test the site
         run: python3 build/make_site.py _site
-      - name: Fetch film and feature data (release assets, checksummed)
-        run: python3 build/fetch_assets.py _site
-      - name: Page 3 film design (from page 2's payload)
-        run: python3 build/film_design.py _site
-      - name: Film-mode tests
-        run: node tests/test_film.js _site
-      - name: Credits check
-        run: python3 tests/check_credits.py _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
