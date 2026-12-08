@@ -7,13 +7,12 @@ wraps the rest in <body>, and copies the scripts and the FreeSurfer license
 beside it. The film, page 1's pictures and clips, and the feature payloads are added afterwards by
 build/fetch_assets.py.
 
-Each built page also gets a small link back to the menu of all tutorials, one
-level up. It is added here, not in web/, so the page bodies stay self-contained.
+The site's shared header and footer are added afterwards by the repo's
+build/make_site.py, so the page bodies stay self-contained.
 
 Run:  python3 build/make_site.py OUT_DIR     (normally through ../build.sh)
 """
 
-import re
 import shutil
 import sys
 from pathlib import Path
@@ -23,20 +22,9 @@ BODY_START = '<div class="wrap">'
 PAGES = ("index.html", "film.html", "features.html")
 
 
-HOME_LINK = '<p class="home"><a href="../">\u2190 All tutorials</a></p>'
-
-
 def wrap(page):
     cut = page.index(BODY_START)
     head, body = page[:cut], page[cut:]
-    width = re.search(r"\.wrap \{ max-width: (\d+px)", head).group(1)
-    home_css = (
-        f"<style>.home {{ max-width: {width}; margin: 0 auto 12px; font-size: 0.85rem; }} "
-        ".home a { color: var(--ink-2); text-decoration: none; } "
-        ".home a:hover { color: var(--accent); text-decoration: underline; }</style>"
-    )
-    head = f"{head.strip()}\n{home_css}"
-    body = f"{HOME_LINK}\n{body.strip()}"
     return (
         '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'

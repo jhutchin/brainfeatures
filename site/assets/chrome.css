@@ -1,0 +1,79 @@
+/* Header and footer shared by the menu and every tutorial page. build/make_site.py
+   adds them (site/_header.html, site/_footer.html) to each built page.
+   Colours and type follow the lab site, hulacon.org: UO green on warm white,
+   Spectral for headings, Inter for text. Names are prefixed lab- so they cannot
+   collide with a tutorial's own styles. */
+:root {
+  --lab-green: #154733; --lab-green-mid: #2d6a4f; --lab-green-soft: #e7efe9;
+  --lab-ink: #1a1d1b; --lab-line: #e2e6e3; --lab-bar: rgba(255,255,255,.92);
+  --lab-foot: #154733;
+  --lab-serif: "Spectral", Georgia, "Times New Roman", serif;
+  --lab-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --lab-green: #8fd0ad; --lab-green-mid: #8fd0ad; --lab-green-soft: #1b3a2b;
+    --lab-ink: #edf2ee; --lab-line: #29332d; --lab-bar: rgba(15,21,18,.92); --lab-foot: #0c261b;
+  }
+  :root:not([data-theme="light"]) .lab-logo .on-light { display: none; }
+  :root:not([data-theme="light"]) .lab-logo .on-dark { display: block; }
+}
+:root[data-theme="dark"] {
+  --lab-green: #8fd0ad; --lab-green-mid: #8fd0ad; --lab-green-soft: #1b3a2b;
+  --lab-ink: #edf2ee; --lab-line: #29332d; --lab-bar: rgba(15,21,18,.92); --lab-foot: #0c261b;
+}
+:root[data-theme="dark"] .lab-logo .on-light { display: none; }
+:root[data-theme="dark"] .lab-logo .on-dark { display: block; }
+
+/* A page narrower than 1280px sets --lab-width so the header and footer line up with it. */
+/* The page's own body padding moves to .lab-page, so the header and footer run edge to edge. */
+body.lab { margin: 0 !important; padding: 0 !important; }
+.lab-page {
+  padding: var(--lab-pad, 24px max(20px, env(safe-area-inset-right, 0px)) 48px max(20px, env(safe-area-inset-left, 0px)));
+}
+
+.lab-header {
+  background: var(--lab-bar); backdrop-filter: saturate(180%) blur(10px);
+  border-bottom: 1px solid var(--lab-line); font-family: var(--lab-sans);
+}
+.lab-header--sticky { position: sticky; top: 0; z-index: 50; }
+.lab-nav {
+  max-width: var(--lab-width, 1280px); margin: 0 auto; height: 64px; display: flex; align-items: center; gap: 14px;
+  padding: 0 max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px));
+}
+.lab-logo { display: block; flex: none; }
+.lab-logo img { display: block; height: 34px; width: auto; }
+.lab-logo .on-dark { display: none; }
+.lab-learn {
+  font-family: var(--lab-serif); font-style: italic; font-weight: 500; font-size: 1.35rem; line-height: 1;
+  color: var(--lab-green); text-decoration: none; padding-left: 14px; border-left: 1px solid var(--lab-line);
+}
+.lab-learn:hover { text-decoration: underline; }
+.lab-links { display: flex; align-items: center; gap: 4px; list-style: none; margin: 0 0 0 auto; padding: 0; }
+.lab-links a {
+  display: inline-block; padding: 8px 12px; border-radius: 8px; white-space: nowrap;
+  color: var(--lab-ink); font-weight: 500; font-size: 0.95rem; line-height: 1.2; text-decoration: none;
+}
+.lab-links a:hover { background: var(--lab-green-soft); color: var(--lab-green); }
+.lab-links a[aria-current="page"] { color: var(--lab-green); font-weight: 600; }
+.lab-header a:focus-visible, .lab-footer a:focus-visible { outline: 2px solid var(--lab-green-mid); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .lab-nav { gap: 10px; }
+  /* room is short: show only the O of the logo */
+  .lab-logo img { height: 30px; width: 37px; object-fit: cover; object-position: left center; }
+  .lab-learn { padding-left: 10px; font-size: 1.2rem; }
+  .lab-links a { padding: 8px 8px; font-size: 0.9rem; }
+}
+
+.lab-footer { background: var(--lab-foot); color: rgba(255,255,255,.8); font-family: var(--lab-sans); font-size: 0.92rem; line-height: 1.6; }
+.lab-footer__in {
+  max-width: var(--lab-width, 1280px); margin: 0 auto;
+  padding: 40px max(20px, env(safe-area-inset-right, 0px)) 26px max(20px, env(safe-area-inset-left, 0px));
+}
+.lab-footer__top { display: flex; flex-wrap: wrap; gap: 24px 48px; justify-content: space-between; align-items: flex-start; }
+.lab-footer img { display: block; height: 34px; width: auto; margin-bottom: 12px; }
+.lab-footer p { margin: 0; max-width: 44ch; }
+.lab-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lab-footer a { color: #fff; text-decoration: none; }
+.lab-footer a:hover { color: #cfe3d8; text-decoration: underline; }
+.lab-footer__bottom { border-top: 1px solid rgba(255,255,255,.16); margin-top: 28px; padding-top: 18px; font-size: 0.85rem; }

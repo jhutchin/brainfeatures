@@ -2,41 +2,42 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Atkinson+Hyperlegible+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:ital,wght@0,500;0,600;1,500&family=Atkinson+Hyperlegible+Mono:wght@400;600&display=swap">
 <style>
   /* Layout: a lab bench. Guided steps and controls on the left, the brain as the
      instrument in the middle, the selected spot's readout under it. */
   :root {
-    --bg: #f3f5f6;
+    --bg: #f6f8f6;
     --panel: #ffffff;
-    --ink: #121619;
-    --ink-2: #49525a;
-    --ink-3: #737c85;
-    --line: #dce1e5;
-    --accent: #0b6e69;
-    --accent-soft: #d6ece9;
+    --ink: #1a1d1b;
+    --ink-2: #465049;
+    --ink-3: #6b756f;
+    --line: #dde3df;
+    --accent: #154733;
+    --accent-soft: #e7efe9;
     --on-accent: #ffffff;
     --pos: #d8413f;
     --neg: #2a78d6;
-    --truth: #121619;
+    --truth: #1a1d1b;
     --warn-bg: #fff4d6;
     --warn-ink: #6b4a00;
-    --font-body: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-head: "Spectral", Georgia, "Times New Roman", serif;
     --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --r: 10px;
+    --r: 14px;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #111416; --panel: #191d20; --ink: #eef1f3; --ink-2: #b3bbc2; --ink-3: #848d95;
-      --line: #2b3237; --accent: #47b8ad; --accent-soft: #173734; --on-accent: #0b1514;
-      --pos: #ef6461; --neg: #4f9bf0; --truth: #eef1f3; --warn-bg: #3a2f12; --warn-ink: #f3d68a;
+      --bg: #0f1512; --panel: #161d19; --ink: #edf2ee; --ink-2: #b4beb7; --ink-3: #88938b;
+      --line: #29332d; --accent: #8fd0ad; --accent-soft: #1b3a2b; --on-accent: #0b1510;
+      --pos: #ef6461; --neg: #4f9bf0; --truth: #edf2ee; --warn-bg: #3a2f12; --warn-ink: #f3d68a;
       color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #111416; --panel: #191d20; --ink: #eef1f3; --ink-2: #b3bbc2; --ink-3: #848d95;
-    --line: #2b3237; --accent: #47b8ad; --accent-soft: #173734; --on-accent: #0b1514;
-    --pos: #ef6461; --neg: #4f9bf0; --truth: #eef1f3; --warn-bg: #3a2f12; --warn-ink: #f3d68a;
+    --bg: #0f1512; --panel: #161d19; --ink: #edf2ee; --ink-2: #b4beb7; --ink-3: #88938b;
+    --line: #29332d; --accent: #8fd0ad; --accent-soft: #1b3a2b; --on-accent: #0b1510;
+    --pos: #ef6461; --neg: #4f9bf0; --truth: #edf2ee; --warn-bg: #3a2f12; --warn-ink: #f3d68a;
     color-scheme: dark;
   }
 
@@ -57,7 +58,7 @@
 
   header.top { display: grid; gap: 10px; }
   .brandline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
-  h1 { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; }
+  h1 { font-family: var(--font-head); color: var(--accent); font-size: 2.1rem; font-weight: 500; letter-spacing: -0.015em; line-height: 1.15; }
   .sim-badge {
     font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase;
     background: var(--warn-bg); color: var(--warn-ink); padding: 2px 8px; border-radius: 4px;
@@ -69,7 +70,7 @@
   }
   nav.series a { color: var(--ink-2); }
   nav.series a:hover { border-color: var(--accent); }
-  nav.series .current { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  nav.series .current { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   nav.modules { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   nav.modules .mlab { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; margin-right: 2px; }
   nav.modules span:not(.mlab) {
@@ -126,7 +127,7 @@
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
   .seg button { border: 0; background: none; padding: 5px 10px; cursor: pointer; font-size: 0.86rem; }
   .seg button + button { border-left: 1px solid var(--line); }
-  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
   [hidden] { display: none !important; }
   .seg.full { display: flex; margin-bottom: 12px; }
   .seg.full button { flex: 1; }
@@ -147,7 +148,7 @@
   .viewbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--line); }
   .views { display: flex; flex-wrap: wrap; gap: 4px; }
   .views button { border: 1px solid var(--line); background: none; border-radius: 6px; padding: 4px 9px; cursor: pointer; font-size: 0.84rem; }
-  .views button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+  .views button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
   .brain-wrap { position: relative; aspect-ratio: 16 / 10; max-width: 100%; background: var(--panel); touch-action: none; }
   .brain-wrap canvas { display: block; width: 100%; height: 100%; cursor: grab; }
   .brain-wrap canvas:active { cursor: grabbing; }
@@ -538,7 +539,7 @@ const surfaces = {}; // positions per hemi per surface, with the inflated hemis 
   }
 })();
 
-const marker = new THREE.Mesh(new THREE.SphereGeometry(2.2, 20, 14), new THREE.MeshBasicMaterial({ color: 0x0b6e69 }));
+const marker = new THREE.Mesh(new THREE.SphereGeometry(2.2, 20, 14), new THREE.MeshBasicMaterial({ color: 0x154733 }));
 marker.visible = false;
 pivot.add(marker);
 

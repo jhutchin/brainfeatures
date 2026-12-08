@@ -2,20 +2,20 @@
 <meta name="description" content="Compute features of real, openly licensed pictures and sounds in your browser, then compare them with the features trained models compute.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Atkinson+Hyperlegible+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:ital,wght@0,500;0,600;1,500&family=Atkinson+Hyperlegible+Mono:wght@400;600&display=swap">
 <style>
   /* Layout: one reading column of five steps. Every step works on the same
      picked picture, so a pick in any step carries to the others. */
   :root {
-    --bg: #f3f5f6;
+    --bg: #f6f8f6;
     --panel: #ffffff;
-    --ink: #121619;
-    --ink-2: #49525a;
-    --ink-3: #737c85;
-    --line: #dce1e5;
-    --grid: #edf0f2;
-    --accent: #0b6e69;
-    --accent-soft: #d6ece9;
+    --ink: #1a1d1b;
+    --ink-2: #465049;
+    --ink-3: #6b756f;
+    --line: #dde3df;
+    --grid: #edf1ee;
+    --accent: #154733;
+    --accent-soft: #e7efe9;
     --on-accent: #ffffff;
     --face: #2a78d6;
     --place: #eb6834;
@@ -25,14 +25,16 @@
     --spec: #2a6fc9;
     --warn-bg: #fff4d6;
     --warn-ink: #6b4a00;
-    --font-body: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-head: "Spectral", Georgia, "Times New Roman", serif;
     --font-mono: "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --r: 10px;
+    --r: 14px;
+    --lab-width: 1120px; /* the site header lines up with this page's width */
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #111416; --panel: #191d20; --ink: #eef1f3; --ink-2: #b3bbc2; --ink-3: #848d95;
-      --line: #2b3237; --grid: #22282c; --accent: #47b8ad; --accent-soft: #173734; --on-accent: #0b1514;
+      --bg: #0f1512; --panel: #161d19; --ink: #edf2ee; --ink-2: #b4beb7; --ink-3: #88938b;
+      --line: #29332d; --grid: #1f2823; --accent: #8fd0ad; --accent-soft: #1b3a2b; --on-accent: #0b1510;
       --face: #3987e5; --place: #d95926; --object: #199e70;
       --seq-lo: #1c2a3a; --seq-hi: #9ec5f4; --spec: #6aa8f2;
       --warn-bg: #3a2f12; --warn-ink: #f3d68a;
@@ -40,8 +42,8 @@
     }
   }
   :root[data-theme="dark"] {
-    --bg: #111416; --panel: #191d20; --ink: #eef1f3; --ink-2: #b3bbc2; --ink-3: #848d95;
-    --line: #2b3237; --grid: #22282c; --accent: #47b8ad; --accent-soft: #173734; --on-accent: #0b1514;
+    --bg: #0f1512; --panel: #161d19; --ink: #edf2ee; --ink-2: #b4beb7; --ink-3: #88938b;
+    --line: #29332d; --grid: #1f2823; --accent: #8fd0ad; --accent-soft: #1b3a2b; --on-accent: #0b1510;
     --face: #3987e5; --place: #d95926; --object: #199e70;
     --seq-lo: #1c2a3a; --seq-hi: #9ec5f4; --spec: #6aa8f2;
     --warn-bg: #3a2f12; --warn-ink: #f3d68a;
@@ -65,7 +67,7 @@
   .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 18px; }
   header.top { display: grid; gap: 10px; }
   .brandline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
-  h1 { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; }
+  h1 { font-family: var(--font-head); color: var(--accent); font-size: 2.1rem; font-weight: 500; letter-spacing: -0.015em; line-height: 1.15; }
   .badge {
     font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase;
     background: var(--accent-soft); color: var(--ink); padding: 2px 8px; border-radius: 4px;
@@ -77,7 +79,7 @@
   }
   nav.series a { color: var(--ink-2); }
   nav.series a:hover { border-color: var(--accent); }
-  nav.series .current { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  nav.series .current { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; min-width: 0; }
   .stephead { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; margin-bottom: 12px; }
@@ -100,10 +102,10 @@
   .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
   .seg button { border: 0; background: none; padding: 5px 10px; cursor: pointer; font-size: 0.86rem; }
   .seg button + button { border-left: 1px solid var(--line); }
-  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
   .btn { border: 1px solid var(--line); background: var(--panel); border-radius: 7px; padding: 6px 10px; cursor: pointer; font-size: 0.86rem; }
   .btn:hover { border-color: var(--accent); }
-  .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .ctl { display: grid; gap: 4px; }
   .ctl label { font-size: 0.86rem; color: var(--ink-2); }
   .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

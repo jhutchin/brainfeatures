@@ -11,6 +11,7 @@ Interactive tutorials from the lab, served by GitHub Pages at [learn.hulacon.org
 | Path | What |
 |---|---|
 | `site/index.html` | The landing page. The build puts one card per tutorial at its `TUTORIALS` marker. |
+| `site/_header.html`, `site/_footer.html`, `site/assets/chrome.css` | The header and footer the build adds to every page, the menu's and each tutorial's. Colours and type follow the lab site, hulacon.org. |
 | `tutorials/<slug>/` | One tutorial: its pages, build scripts, tests and README. Served at `/<slug>/`. |
 | `tutorials/<slug>/tutorial.json` | What the menu shows for it: title, summary, tags, pages. |
 | `build/make_site.py` | Builds every tutorial and the menu into one folder. |
@@ -44,7 +45,7 @@ python3 -m http.server -d _site                  # then open http://localhost:80
    ```
 
    Cards are sorted by `order`. Add `"draft": true` to keep a tutorial off the site while it is being written. `build/make_site.py` documents the remaining fields.
-5. Use relative links inside the tutorial, and `../` to link back to the menu.
+5. Use relative links inside the tutorial. The site header (links to the menu and the lab website) and footer are added to every page by the build, so a tutorial does not need its own. For a matching look, use the lab's colours and fonts: `tutorials/brainfeatures/web/` has a working set of CSS variables to copy.
 
 ## License
 
