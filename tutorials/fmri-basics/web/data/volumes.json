@@ -1,0 +1,37 @@
+{
+  "template": "MNI152NLin2009cAsym",
+  "origin_mm": [
+    -96,
+    -132,
+    -78
+  ],
+  "t1_1mm": {
+    "file": "t1-1mm.webp",
+    "shape": [
+      193,
+      229,
+      193
+    ],
+    "voxel_mm": 1,
+    "cols": 14
+  },
+  "vol_2mm": {
+    "scan": "scan-2mm.png",
+    "tissue": "tissue-2mm.png",
+    "shape": [
+      96,
+      114,
+      96
+    ],
+    "voxel_mm": 2,
+    "cols": 10
+  },
+  "slice_1mm": {
+    "file": "slice-1mm.png",
+    "shape": [
+      193,
+      229
+    ],
+    "z_mm": 8
+  }
+}

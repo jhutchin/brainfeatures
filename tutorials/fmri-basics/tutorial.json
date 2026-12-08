@@ -1,0 +1,11 @@
+{
+  "title": "fMRI basics: from tissue to a brain film",
+  "summary": "How a scanner turns brain tissue into a greyscale picture, how pictures stack into a 3D image, and how fMRI adds time to follow the brain at work. No technical background needed.",
+  "tags": ["MRI", "fMRI", "Start here"],
+  "order": 5,
+  "pages": [
+    {"title": "From tissue to a picture", "href": "index.html", "blurb": "Where the numbers in an MRI image come from, and why they are shown as greys."},
+    {"title": "From slices to a volume", "href": "volume.html", "blurb": "Stacking slices into a 3D block of numbers you can cut any way you like."},
+    {"title": "Adding time: fMRI", "href": "fmri.html", "blurb": "A brain image every two seconds during an experiment, and what the fourth dimension means."}
+  ]
+}

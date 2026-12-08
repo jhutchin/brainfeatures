@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>From slices to a volume · fMRI basics</title>
+<meta name="description" content="How flat MRI slices stack into a three-dimensional block of numbers, and what a voxel is.">
+<link rel="stylesheet" href="style.css">
+<style>
+  #stack { position: relative; height: 470px; perspective: 1600px; overflow: hidden; border-radius: 8px; background: #000; }
+  #stack .layer { position: absolute; left: 50%; top: 50%; width: 193px; height: 229px; margin: -114px 0 0 -96px; cursor: pointer; opacity: 0.86; transition: transform 0.25s ease; border: 1px solid rgba(255,255,255,0.14); }
+  #stack .layer.on { opacity: 1; border: 2px solid var(--cross); }
+  .count { display: grid; gap: 2px; margin-top: 10px; }
+  .addr { font-family: var(--font-mono); font-size: 1.05rem; }
+  @media (prefers-reduced-motion: reduce) { #stack .layer { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brandline">
+      <h1>From slices to a volume</h1>
+      <span class="badge">Real scan</span>
+    </div>
+    <p class="lede">One MRI picture is a flat slice through the head. The scanner does not stop at one: it measures slice after slice, from the bottom of the head to the top. Stacked, the slices form a solid block of numbers that covers the whole brain. This is what people mean by a “3D image”.</p>
+    <nav class="series" aria-label="Pages in this series">
+      <a href="index.html">1 · From tissue to a picture</a>
+      <span class="current" aria-current="page">2 · From slices to a volume</span>
+      <a href="fmri.html">3 · Adding time: fMRI</a>
+    </nav>
+  </header>
+
+  <div class="notice" id="nodata" hidden>The brain images did not load. If you opened this page straight from a folder, serve it instead: <code>python3 -m http.server</code>.</div>
+
+  <div class="bench">
+    <div class="side">
+      <section class="panel" id="p-try" aria-labelledby="h-try">
+        <h2 id="h-try">Step by step</h2>
+        <div class="steps" id="steps"></div>
+        <div class="step-text" id="step-text" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <div class="main">
+      <section class="panel" id="p-views" aria-labelledby="h-views">
+        <h2 id="h-views">The scan</h2>
+        <div id="views"></div>
+        <div class="ctl"><label for="z">Slice height</label><input type="range" id="z" min="0" max="192" step="1" value="86"><output id="z-o" for="z"></output></div>
+        <div class="readout">
+          <span><span class="k">Address</span><b class="addr" id="r-addr"></b></span>
+          <span><span class="k">Number stored there</span><b class="addr" id="r-val"></b></span>
+        </div>
+        <p class="hint" id="r-words"></p>
+      </section>
+
+      <div class="cols">
+        <section class="panel" id="p-stack" aria-labelledby="h-stack">
+          <h2 id="h-stack">The slices as a stack</h2>
+          <div id="stack" aria-label="Fourteen of the scan's slices, drawn as a stack. Click a slice to select it."></div>
+          <div class="ctl"><label for="spread">Pull the slices apart</label><input type="range" id="spread" min="1" max="3.2" step="0.05" value="1"><output></output></div>
+          <p class="hint">Every 12th slice is drawn. The real scan has 193, with no gaps between them.</p>
+        </section>
+
+        <section class="panel" id="p-size" aria-labelledby="h-size">
+          <h2 id="h-size">Size of one voxel</h2>
+          <div class="seg" id="size" role="group" aria-label="Voxel size">
+            <button type="button" data-v="1">1 mm</button>
+            <button type="button" data-v="2">2 mm</button>
+            <button type="button" data-v="4">4 mm</button>
+            <button type="button" data-v="8">8 mm</button>
+          </div>
+          <div class="count">
+            <span class="hint" style="margin:0">Size of the block</span>
+            <span class="big mono" id="c-dims"></span>
+            <span class="hint" style="margin:6px 0 0">Numbers in the whole image</span>
+            <span class="big mono" id="c-total"></span>
+          </div>
+          <p class="hint" id="c-note"></p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <footer class="credits">
+    <p><b>Image.</b> The ICBM 152 Nonlinear Asymmetrical template, version 2009c: an average of the scans of 152 healthy adults, with 1 mm voxels. Copyright © 1993–2004 Louis Collins, McConnell Brain Imaging Centre, Montreal Neurological Institute, McGill University (<a href="ICBM152-license.txt">licence</a>). Fonov et al. (2011), <a href="https://doi.org/10.1016/j.neuroimage.2010.07.033">NeuroImage 54:313–327</a>. Obtained from <a href="https://www.templateflow.org/">TemplateFlow</a>; converted to an 8-bit image for this page. The larger voxel sizes are computed in your browser by averaging neighbouring voxels.</p>
+  </footer>
+</div>
+
+<script src="common.js"></script>
+<script>
+(async function () {
+  "use strict";
+  const { $, term, fmt } = Common;
+  let meta, vol1;
+  try {
+    meta = await (await fetch("data/volumes.json")).json();
+    vol1 = Common.unmosaic(await Common.loadPixels("data/" + meta.t1_1mm.file), meta.t1_1mm.shape, meta.t1_1mm.cols, 0);
+  } catch (e) { return Common.failed(e); }
+  const FULL = meta.t1_1mm.shape;
+  const sizes = { 1: { data: vol1, shape: FULL } };
+  const st = { f: 1, mm: [84, 152, 86] };   // position in 1 mm voxels, whatever size is shown
+  const cur = () => sizes[st.f] || (sizes[st.f] = Common.coarsen(vol1, FULL, st.f));
+  const grey = (x, y, z) => { const c = cur(); return c.data[x + c.shape[0] * (y + c.shape[1] * z)]; };
+  const toPos = () => st.mm.map((m, k) => Math.min(cur().shape[k] - 1, Math.floor(m / st.f)));
+
+  const views = Common.ortho({
+    host: $("#views"), dims: FULL, voxel_mm: 1, grey, pos: toPos(),
+    onMove(pos) { st.mm = pos.map((p) => p * st.f + Math.floor(st.f / 2)); sync(false); },
+  });
+
+  // ---- stack ----
+  const STEP = 12, layers = [];
+  for (let z = 18; z <= 174; z += STEP) {
+    const cv = document.createElement("canvas");
+    cv.className = "layer pix"; cv.width = FULL[0]; cv.height = FULL[1];
+    const ctx = cv.getContext("2d"), img = ctx.createImageData(FULL[0], FULL[1]);
+    for (let y = 0; y < FULL[1]; y++) for (let x = 0; x < FULL[0]; x++) {
+      const v = vol1[x + FULL[0] * (y + FULL[1] * z)], o = ((FULL[1] - 1 - y) * FULL[0] + x) * 4;
+      img.data[o] = img.data[o + 1] = img.data[o + 2] = v;
+      img.data[o + 3] = v < 16 ? 0 : 255;   // air is see-through, so the slices behind show
+    }
+    ctx.putImageData(img, 0, 0);
+    cv.addEventListener("click", () => { st.mm[2] = z; sync(true); });
+    $("#stack").appendChild(cv);
+    layers.push({ z, cv });
+  }
+  function drawStack() {
+    const spread = +$("#spread").value, mid = (layers.length - 1) / 2;
+    let best = layers[0];
+    for (const l of layers) if (Math.abs(l.z - st.mm[2]) < Math.abs(best.z - st.mm[2])) best = l;
+    layers.forEach((l, i) => {
+      l.cv.style.transform = `rotateX(62deg) rotateZ(24deg) translateZ(${((i - mid) * STEP * spread).toFixed(1)}px)`;
+      l.cv.classList.toggle("on", l === best);
+    });
+    $("#spread").nextElementSibling.textContent = spread === 1 ? "true spacing" : "× " + spread.toFixed(1);
+  }
+  $("#spread").addEventListener("input", drawStack);
+
+  // ---- readouts ----
+  function sync(redraw) {
+    const c = cur(), pos = toPos();
+    if (redraw) views.set({ dims: c.shape, voxel_mm: st.f, pos });
+    $("#z").value = st.mm[2];
+    $("#z-o").textContent = `slice ${pos[2] + 1} of ${c.shape[2]}`;
+    $("#r-addr").textContent = `[ ${pos.map((p) => p + 1).join(", ")} ]`;
+    const v = Math.round(grey(pos[0], pos[1], pos[2]));
+    $("#r-val").innerHTML = `${v} <span class="swatch" style="background:rgb(${v},${v},${v});border:1px solid var(--line);margin-left:6px"></span>`;
+    $("#r-words").textContent = `Voxel ${pos[0] + 1} counting from the left, ${pos[1] + 1} from the back, ${pos[2] + 1} from the bottom.`;
+    $("#c-dims").textContent = c.shape.join(" × ");
+    $("#c-total").textContent = fmt(c.shape[0] * c.shape[1] * c.shape[2]);
+    $("#c-note").textContent = st.f === 1
+      ? "Each voxel is a cube 1 mm on a side: about the size of a grain of coarse sand."
+      : `Each voxel is now a cube ${st.f} mm on a side. It holds the average of ${fmt(st.f ** 3)} of the 1 mm voxels.`;
+    drawStack();
+  }
+  $("#z").addEventListener("input", (e) => { st.mm[2] = +e.target.value; sync(true); });
+  const setSize = Common.seg($("#size"), (v) => { st.f = +v; sync(true); });
+  const size = (f) => { st.f = f; setSize(f); };
+
+  Common.steps([
+    { title: "A slice has thickness",
+      html: `<p>This is one slice of a real scan, seen from above. On the last page a slice was a flat grid of numbers. In the head, it is a thin <b>slab</b>: here, 1 millimetre thick.</p>
+        <p>So each square of the picture stands for a tiny box of tissue, 1 × 1 × 1 mm, and the number stored for it describes the tissue inside that box. The box is called a <b>${term("voxel", "voxel")}</b>.</p>
+        <p class="do">Drag <b>Slice height</b> to move the slab up and down through the head.</p>
+        <p>Each position is a separate picture. Low slices pass through the eyes and the cerebellum; high ones through the top of the brain. Nothing is lost between them: the slabs sit directly on top of one another.</p>`,
+      enter() { size(1); views.show(["ax"]); sync(true); Common.focus(["p-views"], ["p-stack", "p-size"]); } },
+    { title: "Stack the slices",
+      html: `<p>Here are 14 of the slices, placed where they sit in the head. The one outlined in yellow is the slice shown above.</p>
+        <p class="do">Drag <b>Pull the slices apart</b> to see them as separate sheets, then push them back together. Click any sheet to select it.</p>
+        <p>Each sheet is a 2D picture. Pushed together, the sheets make the shape of a head. Nothing new was measured to get the third dimension: <b>a 3D image is a pile of 2D images</b>.</p>
+        <p>The scan's 193 slices take a few minutes to collect. The person lies still throughout, so the result is treated as a single snapshot.</p>`,
+      enter() { size(1); views.show(["ax"]); sync(true); Common.focus(["p-stack"], ["p-size"]); } },
+    { title: "Cut it any way you like",
+      html: `<p>Once the slices are stacked, the block of numbers can be cut in other directions. The same scan is now shown three ways: from above, from the front, and from the side.</p>
+        <p class="do">Click or drag in any of the three pictures. The yellow lines mark one voxel, and all three views move to pass through it.</p>
+        <p>The scanner never took a picture “from the side”. That view is made by reading the stack of slices edge-on: one line of voxels from each slice. All three pictures are the <b>same numbers</b>, read out in different orders.</p>`,
+      enter() { size(1); views.show(["ax", "co", "sa"]); sync(true); Common.focus(["p-views"], ["p-size"]); } },
+    { title: "An address for every number",
+      html: `<p>Under the pictures is the <b>address</b> of the voxel you picked: three counts that say how far it is from the left, from the back, and from the bottom. With those three counts you can find any voxel in the block.</p>
+        <p class="do">Move around and watch the address and the number stored there. Find a voxel in the dark fluid at the centre of the brain, then one in white matter.</p>
+        <p>This is all a <b>3D ${term("matrix", "matrix")}</b> is. A list of numbers needs one count to find an entry. A table needs two: row and column. A brain image needs three. The computer stores it as exactly that, with no picture involved: <b>address in, number out</b>.</p>
+        <p>This scan is 193 voxels wide, 229 deep and 193 tall. That is about 8.5 million numbers.</p>`,
+      enter() { size(1); views.show(["ax", "co", "sa"]); sync(true); Common.focus(["p-views", "p-size"], ["p-stack"]); } },
+    { title: "Bigger boxes, fewer numbers",
+      html: `<p>How big a voxel is, is a choice made before the scan. Small voxels show fine detail but take longer to collect.</p>
+        <p class="do">Under <b>Size of one voxel</b>, step from 1 mm up to 8 mm and watch the pictures and the count of numbers.</p>
+        <p>Doubling the size of a voxel cuts the number of voxels eightfold (two times fewer in each of three directions). At 4 mm the folds of the cortex blur together, since the sheet of grey matter is only 2 to 4 mm thick. A single 4 mm voxel often contains a mix of grey matter, white matter and fluid, and reports one number for the lot.</p>
+        <p>Keep this trade in mind. The next page needs a whole brain image every two seconds, and large voxels are how it gets one.</p>`,
+      enter() { size(2); views.show(["ax", "co", "sa"]); sync(true); Common.focus(["p-size", "p-views"], ["p-stack"]); } },
+    { title: "What this image cannot show",
+      html: `<p><b>A 3D brain image is a block of voxels.</b> Each voxel has an address of three counts and holds one number about the tissue inside it.</p>
+        <p>This kind of scan is called <b>structural</b> or anatomical MRI. It shows the brain's shape in detail: where grey and white matter are, how big a region is, whether something looks unusual.</p>
+        <p>What it cannot show is the brain <b>doing</b> anything. The image would look the same whether the person in the scanner was solving a puzzle, listening to music or dozing. It is one snapshot of tissue, and tissue does not change from moment to moment.</p>
+        <p>To study the mind at work, two things are needed: a signal that changes when brain cells become active, and many images in a row to follow it. That is functional MRI.</p>`,
+      enter() { size(1); views.show(["ax", "co", "sa"]); sync(true); Common.focus([], []); } },
+  ], { nextPage: { href: "fmri.html", label: "Next page: Adding time: fMRI" } });
+})();
+</script>
+</body>
+</html>
